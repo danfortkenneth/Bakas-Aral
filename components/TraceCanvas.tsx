@@ -16,7 +16,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Pattern, Rect, Stop } from 'react-native-svg';
 import type { HitPoint } from '../constants/traceableData';
 import { samplePolyline } from '../lib/tracing';
 import { areAnimationsEnabled } from '../lib/motion';
@@ -427,6 +427,10 @@ export default function TraceCanvas({
       >
         <Svg width={width} height={height} viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} style={styles.svg}>
         <Defs>
+          <LinearGradient id="skyGradient" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#E0F2FE" stopOpacity="1" />
+            <Stop offset="1" stopColor="#F0F9FF" stopOpacity="1" />
+          </LinearGradient>
           <Pattern id="traceSwirl" width={30} height={30} patternUnits="userSpaceOnUse">
             <Rect width={30} height={30} fill="#4B32C3" />
             <Circle cx={15} cy={15} r={8} fill="none" stroke="#7660E5" strokeWidth={4} />
@@ -445,12 +449,21 @@ export default function TraceCanvas({
           </Pattern>
         </Defs>
 
-        {/* Clean paper backdrop: warm white base + subtle grain + faint guide grid */}
-        <Rect width={VIEW_W} height={VIEW_H} fill="#FAFAF7" />
-        <Rect width={VIEW_W} height={VIEW_H} fill="url(#paperGrain)" opacity={0.35} />
+        {/* Soft sky + gentle grass backdrop: playful but refined for panel presentation */}
+        <Rect width={VIEW_W} height={VIEW_H} fill="url(#skyGradient)" />
+        {/* Gentle grass hills at the bottom */}
+        <Ellipse cx="70" cy="690" rx="260" ry="150" fill="#A7F3D0" opacity={0.85} />
+        <Ellipse cx="340" cy="700" rx="250" ry="160" fill="#6EE7B7" opacity={0.8} />
+        <Ellipse cx="200" cy="720" rx="300" ry="130" fill="#34D399" opacity={0.7} />
+        {/* Faint decorative stars in the sky for a playful touch */}
+        <Circle cx="60" cy="80" r={3} fill="#FBBF24" opacity={0.45} />
+        <Circle cx="150" cy="50" r={2.5} fill="#FBBF24" opacity={0.4} />
+        <Circle cx="300" cy="90" r={3.5} fill="#FBBF24" opacity={0.45} />
+        <Circle cx="360" cy="60" r={2} fill="#FBBF24" opacity={0.35} />
+        <Circle cx="220" cy="120" r={2} fill="#FBBF24" opacity={0.3} />
         {/* Faint guide grid: helps the child stay on the writing lane */}
-        <Path d={`M0,${VIEW_H / 2} L${VIEW_W},${VIEW_H / 2}`} stroke="#E5E7EB" strokeWidth={1} strokeDasharray="6 10" opacity={0.5} />
-        <Path d={`M${VIEW_W / 2},0 L${VIEW_W / 2},${VIEW_H}`} stroke="#E5E7EB" strokeWidth={1} strokeDasharray="6 10" opacity={0.5} />
+        <Path d={`M0,${VIEW_H / 2} L${VIEW_W},${VIEW_H / 2}`} stroke="#CBD5E1" strokeWidth={1} strokeDasharray="6 10" opacity={0.4} />
+        <Path d={`M${VIEW_W / 2},0 L${VIEW_W / 2},${VIEW_H}`} stroke="#CBD5E1" strokeWidth={1} strokeDasharray="6 10" opacity={0.4} />
 
         {/* Character: flat solid body, matching the reference artwork */}
         <Path
@@ -631,7 +644,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 30,
     overflow: 'hidden',
-    backgroundColor: '#FAFAF7',
+    backgroundColor: '#E0F2FE',
     elevation: 4,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
