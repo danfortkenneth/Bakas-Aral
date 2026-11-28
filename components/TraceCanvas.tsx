@@ -16,7 +16,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, Path, Pattern, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg';
 import type { HitPoint } from '../constants/traceableData';
 import { samplePolyline } from '../lib/tracing';
 import { areAnimationsEnabled } from '../lib/motion';
@@ -433,13 +433,24 @@ export default function TraceCanvas({
             <Circle cx={0} cy={0} r={3} fill="#7660E5" />
             <Circle cx={30} cy={30} r={3} fill="#7660E5" />
           </Pattern>
+          {/* Subtle paper grain: tiny dots at low opacity for a paper feel */}
+          <Pattern id="paperGrain" width={40} height={40} patternUnits="userSpaceOnUse">
+            <Rect width={40} height={40} fill="#FAFAF7" />
+            <Circle cx={6} cy={9} r={0.6} fill="#D1D5DB" />
+            <Circle cx={22} cy={4} r={0.5} fill="#D1D5DB" />
+            <Circle cx={34} cy={18} r={0.7} fill="#D1D5DB" />
+            <Circle cx={12} cy={26} r={0.5} fill="#D1D5DB" />
+            <Circle cx={28} cy={33} r={0.6} fill="#D1D5DB" />
+            <Circle cx={3} cy={36} r={0.4} fill="#D1D5DB" />
+          </Pattern>
         </Defs>
 
-        {/* Soft park backdrop */}
-        <Rect width={VIEW_W} height={VIEW_H} fill="#A8E3F7" />
-        <Ellipse cx="60" cy="660" rx="270" ry="150" fill="#9BD97C" />
-        <Ellipse cx="350" cy="680" rx="260" ry="170" fill="#7FCC66" />
-        <Ellipse cx="200" cy="720" rx="320" ry="140" fill="#B9E88F" opacity={0.55} />
+        {/* Clean paper backdrop: warm white base + subtle grain + faint guide grid */}
+        <Rect width={VIEW_W} height={VIEW_H} fill="#FAFAF7" />
+        <Rect width={VIEW_W} height={VIEW_H} fill="url(#paperGrain)" opacity={0.35} />
+        {/* Faint guide grid: helps the child stay on the writing lane */}
+        <Path d={`M0,${VIEW_H / 2} L${VIEW_W},${VIEW_H / 2}`} stroke="#E5E7EB" strokeWidth={1} strokeDasharray="6 10" opacity={0.5} />
+        <Path d={`M${VIEW_W / 2},0 L${VIEW_W / 2},${VIEW_H}`} stroke="#E5E7EB" strokeWidth={1} strokeDasharray="6 10" opacity={0.5} />
 
         {/* Character: flat solid body, matching the reference artwork */}
         <Path
@@ -456,11 +467,11 @@ export default function TraceCanvas({
           <Path
             d={path}
             fill="none"
-            stroke="#FFFFFF"
+            stroke="#D1D5DB"
             strokeWidth={14}
             strokeLinecap="round"
             strokeDasharray="4 16"
-            opacity={fillPaths.length > 0 ? 0.18 : 0.5}
+            opacity={fillPaths.length > 0 ? 0.25 : 0.55}
           />
         )}
 
@@ -497,9 +508,9 @@ export default function TraceCanvas({
             );
           })}
 
-        {/* Gentle red rim if the finger leaves the writing lane */}
+        {/* Soft orange glow if the finger leaves the writing lane (less alarming than red) */}
         {!isOnPath && !isFinished && (
-          <Rect x={4} y={4} width={VIEW_W - 8} height={VIEW_H - 8} rx={26} fill="none" stroke="#EF4444" strokeWidth={8} opacity={0.45} />
+          <Rect x={4} y={4} width={VIEW_W - 8} height={VIEW_H - 8} rx={26} fill="none" stroke="#F59E0B" strokeWidth={6} opacity={0.35} />
         )}
       </Svg>
       </Animated.View>
@@ -620,7 +631,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 30,
     overflow: 'hidden',
-    backgroundColor: '#A8E3F7',
+    backgroundColor: '#FAFAF7',
     elevation: 4,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
