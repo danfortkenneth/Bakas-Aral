@@ -4,6 +4,7 @@ import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loadHapticsSetting } from '../lib/haptics';
+import { loadMotionSetting } from '../lib/motion';
 import { COLORS } from '../lib/theme';
 import { auth, db } from '../lib/firebase';
 import { onAuthStateChanged, User } from 'firebase/auth';
@@ -52,6 +53,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     loadHapticsSetting();
+    loadMotionSetting();
   }, []);
 
   useEffect(() => {

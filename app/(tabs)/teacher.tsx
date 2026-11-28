@@ -26,6 +26,7 @@ import {
   haptics,
   type HapticLevel,
 } from '../../lib/haptics';
+import { areAnimationsEnabled, setMotionEnabled } from '../../lib/motion';
 import { 
   doc, 
   updateDoc, 
@@ -96,6 +97,7 @@ export default function TeacherScreen() {
   const [updatingSession, setUpdatingSession] = useState(false);
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   const [hapticLevel, setHapticLevel] = useState<HapticLevel>(() => getHapticsLevel());
+  const [motionEnabled, setMotionEnabledState] = useState<boolean>(() => areAnimationsEnabled());
 
   const [students, setStudents] = useState<Student[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
@@ -621,6 +623,31 @@ export default function TeacherScreen() {
               }}
             >
               {lang === 'ph' ? HAPTIC_LABELS[hapticLevel].ph : HAPTIC_LABELS[hapticLevel].en}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.settingRow}
+            onPress={async () => {
+              const next = !motionEnabled;
+              setMotionEnabledState(next);
+              await setMotionEnabled(next);
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Ionicons name="sparkles-outline" size={18} color="#333" style={{ marginRight: 8 }} />
+              <Text style={{ fontWeight: 'bold', fontSize: normalize(12) }}>
+                {lang === 'ph' ? 'Animation ng Letra' : 'Letter Animation'}
+              </Text>
+            </View>
+            <Text
+              style={{
+                fontWeight: '900',
+                color: motionEnabled ? '#16A34A' : '#9CA3AF',
+                fontSize: normalize(12),
+              }}
+            >
+              {motionEnabled ? (lang === 'ph' ? 'ON' : 'ON') : (lang === 'ph' ? 'OFF' : 'OFF')}
             </Text>
           </TouchableOpacity>
 

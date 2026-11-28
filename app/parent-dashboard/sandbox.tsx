@@ -431,7 +431,7 @@ export default function SandboxScreen() {
     setIsFinished(true);
     setIsOnPath(true);
 
-    const finishPlayer = finishAudioRef.current[selectedChar];
+    const finishPlayer = finishAudioRef.current[selectedCharRef.current];
     if (finishPlayer) {
       // Recorded finish line — the image reveal waits for it to end.
       try {
@@ -443,8 +443,8 @@ export default function SandboxScreen() {
       }
     } else {
       setAvatarLine({
-      ph: `${selectedChar} para sa ${charData.word}! Ang galing mo!`,
-      en: `${selectedChar} for ${charData.word}! Great job!`,
+      ph: `${selectedCharRef.current} para sa ${charData.word}! Ang galing mo!`,
+      en: `${selectedCharRef.current} for ${charData.word}! Great job!`,
     });
       setAvatarTrigger((value) => value + 1);
       revealTimerRef.current = setTimeout(() => setRevealSignal((value) => value + 1), 1200);

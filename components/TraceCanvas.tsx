@@ -19,6 +19,7 @@ import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, Path, Pattern, Rect } from 'react-native-svg';
 import type { HitPoint } from '../constants/traceableData';
 import { samplePolyline } from '../lib/tracing';
+import { areAnimationsEnabled } from '../lib/motion';
 
 const VIEW_W = 400;
 const VIEW_H = 600;
@@ -215,6 +216,38 @@ export default function TraceCanvas({
   const toPx = (p: { x: number; y: number }) => ({ x: p.x * sx, y: p.y * sy });
   const dotScale = Math.max(1, Math.min(sx, 1.6));
 
+  // Gentle entrance: the letter bounces and wiggles into place before tracing.
+  const [entranceScale] = useState(() => new Animated.Value(areAnimationsEnabled() ? 0.85 : 1));
+  const [entranceRotate] = useState(() => new Animated.Value(areAnimationsEnabled() ? -10 : 0));
+  const [entranceDone, setEntranceDone] = useState(!areAnimationsEnabled());
+
+  // Play the entrance animation whenever the character (path) changes.
+  useEffect(() => {
+    if (!areAnimationsEnabled()) {
+      entranceScale.setValue(1);
+      entranceRotate.setValue(0);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setEntranceDone(true);
+      return;
+    }
+    setEntranceDone(false);
+    entranceScale.setValue(0.85);
+    entranceRotate.setValue(-10);
+    const animation = Animated.parallel([
+      Animated.sequence([
+        Animated.timing(entranceScale, { toValue: 1.08, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.spring(entranceScale, { toValue: 1, friction: 4, tension: 150, useNativeDriver: true }),
+      ]),
+      Animated.sequence([
+        Animated.timing(entranceRotate, { toValue: 10, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.spring(entranceRotate, { toValue: 0, friction: 4, tension: 150, useNativeDriver: true }),
+      ]),
+    ]);
+    animation.start(() => setEntranceDone(true));
+    return () => animation.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path]);
+
   // The first dot still waiting to be reached tells us which stroke the child
   // is on; its first and last checkpoints get the 1 / ✓ markers.
   const nextPoint = points.find((point) => !hitIds.includes(point.id));
@@ -249,7 +282,7 @@ export default function TraceCanvas({
   }, [strokeGuide, path]);
 
   const [demoProgress] = useState(() => new Animated.Value(0));
-  const demoActive = demoToken === 0 && !isFinished;
+  const demoActive = demoToken === 0 && !isFinished && entranceDone;
   useEffect(() => {
     if (!demoActive) return;
     demoProgress.setValue(0);
@@ -261,7 +294,7 @@ export default function TraceCanvas({
     });
     animation.start();
     return () => animation.stop();
-  }, [demoActive, demoPoints.length, demoProgress, hintLevel]);
+  }, [demoActive, demoPoints.length, demoProgress, hintLevel, entranceDone]);
 
   const demoIndices = demoPoints.map((_, index) => index);
   const demoX = demoProgress.interpolate({
@@ -383,7 +416,16 @@ export default function TraceCanvas({
 
   return (
     <View style={[{ width, height }, styles.wrapper]} {...panHandlers}>
-      <Svg width={width} height={height} viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} style={styles.svg}>
+      <Animated.View
+        pointerEvents="none"
+        style={{
+          transform: [
+            { scale: entranceScale },
+            { rotate: entranceRotate.interpolate({ inputRange: [-10, 10], outputRange: ['-10deg', '10deg'] }) },
+          ],
+        }}
+      >
+        <Svg width={width} height={height} viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} style={styles.svg}>
         <Defs>
           <Pattern id="traceSwirl" width={30} height={30} patternUnits="userSpaceOnUse">
             <Rect width={30} height={30} fill="#4B32C3" />
@@ -460,6 +502,7 @@ export default function TraceCanvas({
           <Rect x={4} y={4} width={VIEW_W - 8} height={VIEW_H - 8} rx={26} fill="none" stroke="#EF4444" strokeWidth={8} opacity={0.45} />
         )}
       </Svg>
+      </Animated.View>
 
       {/* Anchor images replace the dots one by one after the finish line */}
       {isFinished && anchorImage && points.map((point, index) => (
