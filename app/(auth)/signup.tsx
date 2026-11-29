@@ -249,13 +249,10 @@ export default function Signup() {
         <View style={styles.responsiveWrapper}>
           <View style={styles.header}>
             <TouchableOpacity onPress={safeBack} style={styles.backBtn} accessibilityLabel="Back">
-              <Text style={styles.backArrow}>←</Text>
+              <Ionicons name="arrow-back" size={20} color="#333" />
             </TouchableOpacity>
-            <View style={styles.progressBarContainer}>
-              <View style={styles.progressBarActive} />
-              <View style={styles.progressBarActive} />
-            </View>
-            <Text style={styles.progressText}>2/2</Text>
+            <Text style={styles.headerTitle}>{t.sub}</Text>
+            <View style={{ width: 40 }} />
           </View>
 
           <View style={styles.content}>
@@ -289,7 +286,10 @@ export default function Signup() {
             <View style={styles.inputGroup}>
               <Text style={styles.label}>{t.labelEmail}</Text>
               <TextInput
-                style={styles.input}
+                style={[
+                  styles.input,
+                  email.length > 0 && !email.toLowerCase().endsWith('@neu.edu.ph') && { borderColor: '#F59E0B' },
+                ]}
                 placeholder={t.placeholderEmail}
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -297,6 +297,11 @@ export default function Signup() {
                 value={email}
                 onChangeText={(v) => { setEmail(v); clearError(); }}
               />
+              {email.length > 0 && !email.toLowerCase().endsWith('@neu.edu.ph') && (
+                <Text style={{ fontSize: normalize(10), color: '#B45309', marginTop: 4 }}>
+                  {lang === 'ph' ? 'Dapat @neu.edu.ph ang email.' : 'Email must be @neu.edu.ph.'}
+                </Text>
+              )}
             </View>
 
             <View style={styles.inputGroup}>
@@ -321,18 +326,41 @@ export default function Signup() {
               <View style={styles.strengthTrack}>
                 <View style={[styles.strengthFill, { width: `${strength * 25}%`, backgroundColor: strengthColor }]} />
               </View>
+              {password.length > 0 && strength < 2 && (
+                <Text style={{ fontSize: normalize(10), color: '#B91C1C', marginTop: 4 }}>
+                  {lang === 'ph' ? 'Kailangan ng 8+ karakter, malaking letra, at numero.' : 'Need 8+ chars, uppercase letter, and number.'}
+                </Text>
+              )}
             </View>
 
             <View style={styles.inputGroup}>
               <Text style={styles.label}>{t.labelConfirm}</Text>
               <TextInput
-                style={styles.input}
+                style={[
+                  styles.input,
+                  confirmPassword.length > 0 && password === confirmPassword && { borderColor: '#10B981' },
+                  confirmPassword.length > 0 && password !== confirmPassword && { borderColor: '#EF4444' },
+                ]}
                 placeholder={t.placeholderConfirm}
                 secureTextEntry={!showPassword}
                 value={confirmPassword}
                 onChangeText={(v) => { setConfirmPassword(v); clearError(); }}
                 autoComplete="new-password"
               />
+              {confirmPassword.length > 0 && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6, gap: 4 }}>
+                  <Ionicons
+                    name={password === confirmPassword ? 'checkmark-circle' : 'close-circle'}
+                    size={14}
+                    color={password === confirmPassword ? '#10B981' : '#EF4444'}
+                  />
+                  <Text style={{ fontSize: normalize(10), color: password === confirmPassword ? '#10B981' : '#EF4444' }}>
+                    {password === confirmPassword
+                      ? (lang === 'ph' ? 'Tugma ang password' : 'Passwords match')
+                      : (lang === 'ph' ? 'Hindi tugma ang password' : 'Passwords do not match')}
+                  </Text>
+                </View>
+              )}
             </View>
 
             {currentRole === 'teacher' ? (

@@ -271,7 +271,7 @@ export default function LoginPage() {
         >
           <View style={styles.responsiveWrapper}>
             <TouchableOpacity onPress={safeBack} style={styles.backBtn} accessibilityLabel="Back">
-              <Text style={{ fontSize: 20 }}>←</Text>
+              <Ionicons name="arrow-back" size={20} color="#333" />
             </TouchableOpacity>
 
             <View style={styles.content}>
@@ -370,7 +370,7 @@ export default function LoginPage() {
               <View style={styles.rowBetween}>
                 <TouchableOpacity style={styles.checkboxRow} onPress={() => setRememberMe(!rememberMe)}>
                   <View style={[styles.checkbox, rememberMe && styles.checkboxActive]}>
-                    {rememberMe && <Text style={{ color: 'white', fontSize: 10 }}>✓</Text>}
+                    {rememberMe && <Ionicons name="checkmark" size={12} color="white" />}
                   </View>
                   <Text style={styles.rememberText}>{t.remember}</Text>
                 </TouchableOpacity>
@@ -388,7 +388,7 @@ export default function LoginPage() {
                 {loading ? (
                   <ActivityIndicator color="white" />
                 ) : (
-                  <Text style={styles.btnLoginText}>💼 {t.btn}</Text>
+                  <Text style={styles.btnLoginText}>{t.btn}</Text>
                 )}
               </TouchableOpacity>
 
