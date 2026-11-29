@@ -45,6 +45,7 @@ export default function ParentsDashboardScreen() {
   const [loading, setLoading] = useState(true);
   const [isScanning, setIsScanning] = useState(false);
   const [savedProgress, setSavedProgress] = useState<ChildProgressReport | null>(null);
+  const [homePractice, setHomePractice] = useState<any[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,8 +56,15 @@ export default function ParentsDashboardScreen() {
         if (cancelled) return;
         if (activeProfile) {
           setSavedProgress(JSON.parse(activeProfile));
-        } else {
-          setIsScanning(true);
+        }
+        // Home practice history (no QR required) — always load.
+        const history = await AsyncStorage.getItem('@parent_sync_history');
+        if (!cancelled && history) {
+          try {
+            setHomePractice(JSON.parse(history));
+          } catch {
+            setHomePractice([]);
+          }
         }
       } catch {
         console.error("Failed to load local storage data.");
@@ -238,7 +246,7 @@ export default function ParentsDashboardScreen() {
     );
   }
 
-  if (isScanning || !savedProgress) {
+  if (isScanning) {
     if (!permission) return <View style={styles.center}><Text>Requesting Camera permission...</Text></View>;
 
     if (!permission.granted) {
@@ -301,6 +309,29 @@ export default function ParentsDashboardScreen() {
     );
   }
 
+  // When no QR sync yet, fall back to a local "home practice" profile so the
+  // dashboard still renders and the child can practice freely.
+  const practicedLetters = [...new Set(homePractice.map((r) => r.letter).filter(Boolean))];
+  const avgAcc = homePractice.length
+    ? Math.round(homePractice.reduce((s, r) => s + parseInt(String(r.accuracy || '0').replace(/[^0-9]/g, ''), 10), 0) / homePractice.length)
+    : 0;
+  const homeStars = homePractice.reduce((s, r) => {
+    const a = parseInt(String(r.accuracy || '0').replace(/[^0-9]/g, ''), 10);
+    return s + (a >= 85 ? 3 : a >= 70 ? 2 : a >= 50 ? 1 : 0);
+  }, 0);
+
+  const effectiveProgress: ChildProgressReport = savedProgress ?? {
+    nickname: 'Learner',
+    avatar: 'tiger',
+    accuracy: homePractice.length ? `${avgAcc}%` : '—',
+    duration: '—',
+    starsEarned: homeStars,
+    unlockedStickers: practicedLetters,
+    charBreakdown: {},
+    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    school: 'Home Practice',
+  };
+
   const openPractice = (character: string, sequence?: string, index = 0, stars = 0) => {
     router.push({
       pathname: '/parent-dashboard/sandbox' as any,
@@ -333,7 +364,7 @@ export default function ParentsDashboardScreen() {
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <TouchableOpacity style={styles.rescanHeaderBtn} onPress={() => setIsScanning(true)}>
               <Ionicons name="qr-code-outline" size={16} color="#F77F67" />
-              <Text style={styles.rescanHeaderText}>Resync</Text>
+              <Text style={styles.rescanHeaderText}>{savedProgress ? 'Resync' : 'Sync with teacher'}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.logoutHeaderBtn} onPress={handleLogoutToUserSelection}>
@@ -343,20 +374,35 @@ export default function ParentsDashboardScreen() {
           </View>
         </View>
 
+        {/* WELCOME / NO-SYNC CARD (shown until a teacher QR is scanned) */}
+        {!savedProgress && (
+          <View style={[styles.activeChildCard, { backgroundColor: '#FFF7ED', borderWidth: 1, borderColor: '#FED7AA' }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+              <Ionicons name="home-outline" size={22} color="#F77F67" style={{ marginRight: 8 }} />
+              <Text style={[styles.cardTag, { color: '#F77F67' }]}>HOME PRACTICE</Text>
+            </View>
+            <Text style={[styles.childName, { color: '#7C2D12' }]}>Practice anytime, anywhere</Text>
+            <Text style={[styles.childSchool, { color: '#9A3412' }]}>
+              Pick a letter below to start tracing. To see your child&apos;s school progress, tap &quot;Sync with teacher&quot; and scan the QR code from the teacher&apos;s device.
+            </Text>
+          </View>
+        )}
+
         {/* ACTIVE CHILD CARD */}
+        {savedProgress && (
         <View style={styles.activeChildCard}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={styles.cardTag}>OFFICIAL SCHOOL REPORT</Text>
-            <Text style={{ color: '#9CA3AF', fontSize: normalize(8) }}>{savedProgress.timestamp}</Text>
+            <Text style={{ color: '#9CA3AF', fontSize: normalize(8) }}>{effectiveProgress.timestamp}</Text>
           </View>
-
+ 
           <View style={styles.childMetaRow}>
             <Text style={styles.childEmoji}>
-              {getAvatarEmoji(savedProgress.avatar)}
+              {getAvatarEmoji(effectiveProgress.avatar)}
             </Text>
             <View>
-              <Text style={styles.childName}>{savedProgress.nickname}</Text>
-              <Text style={styles.childSchool}>{savedProgress.school}</Text>
+              <Text style={styles.childName}>{effectiveProgress.nickname}</Text>
+              <Text style={styles.childSchool}>{effectiveProgress.school}</Text>
             </View>
           </View>
 
@@ -365,16 +411,17 @@ export default function ParentsDashboardScreen() {
             onPress={() => router.push({
               pathname: '/parent-dashboard/sandbox' as any,
               params: { 
-                studentName: savedProgress.nickname,
-                activeAvatar: savedProgress.avatar,
+                studentName: effectiveProgress.nickname,
+                activeAvatar: effectiveProgress.avatar,
                 selectedChar: 'A'
               }
             })}
           >
             <MaterialCommunityIcons name="play-circle" size={24} color="#141414" />
-            <Text style={styles.practiceBtnText}>{`Start Practice Session for ${savedProgress.nickname}`}</Text>
+            <Text style={styles.practiceBtnText}>{`Start Practice Session for ${effectiveProgress.nickname}`}</Text>
           </TouchableOpacity>
         </View>
+        )}
 
         {/* PRACTICE HUB — free practice + guided set */}
         <View style={styles.practiceHub}>
@@ -382,7 +429,7 @@ export default function ParentsDashboardScreen() {
             <View>
               <Text style={styles.practiceHubTitle}>Practice Hub</Text>
               <Text style={styles.practiceHubSub}>
-                {`Let ${savedProgress?.nickname ?? 'your child'} trace any character`}
+                {`Let ${effectiveProgress.nickname} trace any character`}
               </Text>
             </View>
             <TouchableOpacity style={styles.guidedBtn} onPress={startGuidedSet}>
@@ -411,13 +458,13 @@ export default function ParentsDashboardScreen() {
         <View style={styles.metricsGrid}>
           <View style={[styles.metricCard, { backgroundColor: '#ECFDF5' }]}>
             <MaterialCommunityIcons name="target" size={22} color="#10B981" />
-            <Text style={styles.metricValue}>{savedProgress.accuracy}</Text>
+            <Text style={styles.metricValue}>{effectiveProgress.accuracy}</Text>
             <Text style={styles.metricLabel}>Accuracy Rate</Text>
           </View>
 
           <View style={[styles.metricCard, { backgroundColor: '#EFF6FF' }]}>
             <Ionicons name="time" size={22} color="#3B82F6" />
-            <Text style={styles.metricValue}>{savedProgress.duration}</Text>
+            <Text style={styles.metricValue}>{effectiveProgress.duration}</Text>
             <Text style={styles.metricLabel}>Practice Duration</Text>
           </View>
         </View>
@@ -428,7 +475,7 @@ export default function ParentsDashboardScreen() {
             <View style={styles.rewardItem}>
               <Ionicons name="star" size={24} color="#F59E0B" />
               <View style={{ marginLeft: 8 }}>
-                <Text style={styles.rewardCount}>{savedProgress.starsEarned}</Text>
+                <Text style={styles.rewardCount}>{effectiveProgress.starsEarned}</Text>
                 <Text style={styles.rewardLabel}>Stars Earned</Text>
               </View>
             </View>
@@ -438,15 +485,15 @@ export default function ParentsDashboardScreen() {
             <View style={styles.rewardItem}>
               <MaterialCommunityIcons name="sticker-emoji" size={24} color="#8B5CF6" />
               <View style={{ marginLeft: 8 }}>
-                <Text style={styles.rewardCount}>{savedProgress.unlockedStickers.length}</Text>
+                <Text style={styles.rewardCount}>{effectiveProgress.unlockedStickers.length}</Text>
                 <Text style={styles.rewardLabel}>Stickers Unlocked</Text>
               </View>
             </View>
           </View>
         </View>
 
-        {/* PER LETTER BREAKDOWN */}
-        {savedProgress.charBreakdown && (
+        {/* PER LETTER BREAKDOWN (QR sync) */}
+        {savedProgress && savedProgress.charBreakdown && Object.keys(savedProgress.charBreakdown).length > 0 && (
           <View style={styles.historySection}>
             <Text style={styles.sectionTitle}>{`Letter Performance for ${savedProgress.nickname}`}</Text>
             {Object.entries(savedProgress.charBreakdown).map(([char, data], idx) => (
@@ -465,6 +512,40 @@ export default function ParentsDashboardScreen() {
                 </View>
               </View>
             ))}
+          </View>
+        )}
+
+        {/* HOME PRACTICE SUMMARY (no QR required) */}
+        {homePractice.length > 0 && (
+          <View style={styles.historySection}>
+            <Text style={styles.sectionTitle}>Home Practice Progress</Text>
+            <Text style={{ fontSize: normalize(10), color: '#6B7280', marginBottom: 10 }}>
+              {`${homePractice.length} session${homePractice.length === 1 ? '' : 's'} · ${practicedLetters.length} letter${practicedLetters.length === 1 ? '' : 's'} practiced`}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {ALL_CHARACTERS.map((char) => {
+                const sessions = homePractice.filter((r) => r.letter === char);
+                const best = sessions.length
+                  ? Math.max(...sessions.map((r) => parseInt(String(r.accuracy || '0').replace(/[^0-9]/g, ''), 10)))
+                  : 0;
+                const color = best >= 85 ? '#10B981' : best >= 70 ? '#F59E0B' : best > 0 ? '#EF4444' : '#E5E7EB';
+                return (
+                  <View
+                    key={char}
+                    style={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: 10,
+                      backgroundColor: color,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text style={{ color: 'white', fontWeight: '900', fontSize: normalize(12) }}>{char}</Text>
+                  </View>
+                );
+              })}
+            </View>
           </View>
         )}
 

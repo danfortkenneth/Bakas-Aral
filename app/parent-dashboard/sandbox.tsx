@@ -365,6 +365,7 @@ export default function SandboxScreen() {
     setSaving(true);
     try {
       const practiceRecord = {
+        letter: selectedChar,
         nickname: studentName,
         avatar: activeAvatar,
         accuracy: `${finalAccuracy}%`,
