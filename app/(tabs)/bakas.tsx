@@ -710,15 +710,7 @@ export default function BakasScreen() {
             hintLevel={hintLevel}
             demoToken={demoToken}
             revealSignal={revealSignal}
-            anchorImage={
-              selectedChar === 'A'
-                ? (lang === 'ph' ? VOICE_LINES.A.image : require('../../assets/images/apple.png'))
-                : selectedChar === 'B'
-                  ? (lang === 'ph' ? VOICE_LINES.B.image : require('../../assets/images/ball.png'))
-                  : selectedChar === 'C'
-                    ? VOICE_LINES.C.image
-                    : undefined
-            }
+            anchorImage={VOICE_LINES[selectedChar]?.image}
             panHandlers={panResponder.panHandlers}
           />
           <SpeakingAvatar
