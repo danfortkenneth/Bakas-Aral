@@ -22,6 +22,9 @@ import jsQR from 'jsqr';
 import { decode as decodeJpeg } from 'jpeg-js';
 import { scaleFor } from '../../lib/responsive';
 import { ALL_CHARACTERS } from '../../constants/characterLibrary';
+import { useLanguage } from '../_layout';
+import { areAnimationsEnabled, setMotionEnabled } from '../../lib/motion';
+import { cycleHapticsLevel, getHapticsLevel, type HapticLevel } from '../../lib/haptics';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const scale = scaleFor(SCREEN_WIDTH);
@@ -41,7 +44,10 @@ interface ChildProgressReport {
 
 export default function ParentsDashboardScreen() {
   const router = useRouter();
+  const { lang, setLang } = useLanguage();
   const [permission, requestPermission] = useCameraPermissions();
+  const [hapticLevel, setHapticLevel] = useState<HapticLevel>(() => getHapticsLevel());
+  const [motionEnabled, setMotionEnabledState] = useState<boolean>(() => areAnimationsEnabled());
   const [loading, setLoading] = useState(true);
   const [isScanning, setIsScanning] = useState(false);
   const [savedProgress, setSavedProgress] = useState<ChildProgressReport | null>(null);
@@ -549,6 +555,49 @@ export default function ParentsDashboardScreen() {
           </View>
         )}
 
+        {/* SETTINGS */}
+        <View style={styles.settingsCard}>
+          <Text style={styles.settingsTitle}>{lang === 'ph' ? 'Mga Setting' : 'Settings'}</Text>
+
+          <TouchableOpacity style={styles.settingRow} onPress={() => setLang(lang === 'ph' ? 'en' : 'ph')}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Ionicons name="language-outline" size={18} color="#333" style={{ marginRight: 8 }} />
+              <Text style={{ fontWeight: 'bold', fontSize: normalize(12) }}>{lang === 'ph' ? 'Wika' : 'Language'}</Text>
+            </View>
+            <Text style={{ fontWeight: '900', color: '#F77F67', fontSize: normalize(12) }}>{lang === 'ph' ? 'FILIPINO' : 'ENGLISH'}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.settingRow}
+            onPress={async () => setHapticLevel(await cycleHapticsLevel())}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Ionicons name="notifications-outline" size={18} color="#333" style={{ marginRight: 8 }} />
+              <Text style={{ fontWeight: 'bold', fontSize: normalize(12) }}>{lang === 'ph' ? 'Lakas ng Haptic' : 'Haptic Strength'}</Text>
+            </View>
+            <Text style={{ fontWeight: '900', color: hapticLevel === 'off' ? '#9CA3AF' : '#16A34A', fontSize: normalize(12) }}>
+              {hapticLevel === 'off' ? 'OFF' : hapticLevel === 'weak' ? 'LIGHT' : 'STRONG'}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.settingRow}
+            onPress={async () => {
+              const next = !motionEnabled;
+              setMotionEnabledState(next);
+              await setMotionEnabled(next);
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Ionicons name="sparkles-outline" size={18} color="#333" style={{ marginRight: 8 }} />
+              <Text style={{ fontWeight: 'bold', fontSize: normalize(12) }}>{lang === 'ph' ? 'Animation ng Letra' : 'Letter Animation'}</Text>
+            </View>
+            <Text style={{ fontWeight: '900', color: motionEnabled ? '#16A34A' : '#9CA3AF', fontSize: normalize(12) }}>
+              {motionEnabled ? 'ON' : 'OFF'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
         {/* MAIN BOTTOM LOGOUT BUTTON */}
         <TouchableOpacity style={styles.bottomLogoutBtn} onPress={handleLogoutToUserSelection}>
           <Ionicons name="log-out-outline" size={20} color="#EF4444" />
@@ -623,6 +672,10 @@ const styles = StyleSheet.create({
   historyMeta: { fontSize: normalize(9), color: '#666', marginTop: 2 },
   badgeDone: { backgroundColor: '#DCFCE7', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
   badgeTextDone: { color: '#16A34A', fontSize: normalize(8), fontWeight: '900' },
+
+  settingsCard: { backgroundColor: 'white', borderRadius: 20, padding: 16, marginBottom: 15, elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4 },
+  settingsTitle: { fontSize: normalize(12), fontWeight: '900', color: '#1F2937', marginBottom: 10 },
+  settingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
 
   bottomLogoutBtn: { 
     flexDirection: 'row', 

@@ -762,6 +762,13 @@ export default function SandboxScreen() {
                 pointerEvents="none"
                 style={[styles.starReward, { opacity: fadeAnim, transform: [{ scale: cardScale }] }]}
               >
+                <View style={{ alignItems: 'center', marginBottom: 6 }}>
+                  <Text style={styles.summaryLetter}>{selectedChar}</Text>
+                  <Text style={styles.summaryText}>
+                    {lang === 'ph' ? 'Nakumpleto mo!' : 'You completed it!'}
+                  </Text>
+                </View>
+                <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center' }}>
                 {starAnims.map((anim, index) => (
                   <Animated.View key={index} style={{ transform: [{ scale: anim }] }}>
                     <Ionicons
@@ -772,6 +779,7 @@ export default function SandboxScreen() {
                     />
                   </Animated.View>
                 ))}
+                </View>
               </Animated.View>
             </View>
 
@@ -825,7 +833,9 @@ const styles = StyleSheet.create({
   canvasArea: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: '4%', paddingVertical: 6 },
   avatarSide: { left: -2, bottom: '12%' },
   starRewardWrap: { position: 'absolute', top: 130, left: 0, right: 0, alignItems: 'center' },
-  starReward: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: RADIUS.md, borderWidth: 2, borderColor: COLORS.sunnySoft, paddingHorizontal: 22, paddingVertical: 10, elevation: 10, shadowColor: '#F59E0B', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.22, shadowRadius: 14 },
+  starReward: { flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: RADIUS.md, borderWidth: 2, borderColor: COLORS.sunnySoft, paddingHorizontal: 22, paddingVertical: 12, elevation: 10, shadowColor: '#F59E0B', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.22, shadowRadius: 14 },
+  summaryLetter: { fontSize: 40, fontWeight: '900', color: COLORS.ink, lineHeight: 42 },
+  summaryText: { fontSize: 14, fontWeight: '700', color: '#6B7280', marginBottom: 4 },
   compactActions: { position: 'absolute', left: '5%', right: '5%', bottom: 8, flexDirection: 'row', gap: 10 },
   compactBtn: { flex: 1, backgroundColor: COLORS.primary, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' },
   compactBtnSecondary: { backgroundColor: '#F3F4F6' },
