@@ -478,12 +478,12 @@ export default function ParentsDashboardScreen() {
             <Ionicons name="bulb-outline" size={18} color="#F59E0B" style={{ marginRight: 6 }} />
             <Text style={styles.recommendedTitle}>{lang === 'ph' ? 'Mungkahing susunod' : 'Recommended next'}</Text>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0 }}>
               <View style={styles.recommendedBadge}>
                 <Text style={styles.recommendedBadgeText}>{recommendedLetter}</Text>
               </View>
-              <Text style={styles.recommendedSub}>
+              <Text style={styles.recommendedSub} numberOfLines={2}>
                 {lang === 'ph'
                   ? `Magsanay ng ${recommendedLetter} para masanay.`
                   : `Practice ${recommendedLetter} to build confidence.`}
@@ -776,8 +776,8 @@ const styles = StyleSheet.create({
   recommendedTitle: { fontSize: normalize(12), fontWeight: '900', color: '#92400E' },
   recommendedBadge: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#F59E0B', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
   recommendedBadgeText: { color: 'white', fontWeight: '900', fontSize: normalize(20) },
-  recommendedSub: { fontSize: normalize(10), color: '#78350F', flex: 1 },
-  recommendedBtn: { backgroundColor: '#F59E0B', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12 },
+  recommendedSub: { fontSize: normalize(10), color: '#78350F', flex: 1, marginLeft: 10, flexWrap: 'wrap' },
+  recommendedBtn: { backgroundColor: '#F59E0B', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, flexShrink: 0 },
   recommendedBtnText: { color: 'white', fontWeight: '900', fontSize: normalize(10) },
 
   goalCard: { backgroundColor: 'white', borderRadius: 20, padding: 16, marginBottom: 15, elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4 },
