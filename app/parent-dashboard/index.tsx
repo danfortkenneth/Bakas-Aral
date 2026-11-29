@@ -542,18 +542,32 @@ export default function ParentsDashboardScreen() {
           </View>
 
           <View style={styles.practiceGrid}>
-            {ALL_CHARACTERS.map((character) => (
-              <TouchableOpacity
-                key={character}
-                style={[
-                  styles.practiceTile,
-                  /^[0-9]$/.test(character) && styles.practiceTileNumber,
-                ]}
-                onPress={() => openPractice(character)}
-              >
-                <Text style={styles.practiceTileText}>{character}</Text>
-              </TouchableOpacity>
-            ))}
+            {ALL_CHARACTERS.map((character) => {
+              const sessions = homePractice.filter((r) => r.letter === character);
+              const best = sessions.length
+                ? Math.max(...sessions.map((r) => parseInt(String(r.accuracy || '0').replace(/[^0-9]/g, ''), 10)))
+                : 0;
+              const masteryBorder =
+                best >= 85 ? '#10B981' : best >= 70 ? '#F59E0B' : best > 0 ? '#EF4444' : '#FED7AA';
+              const masteryBg =
+                best >= 85 ? '#ECFDF5' : best >= 70 ? '#FFFBEB' : best > 0 ? '#FEF2F2' : '#FFF7ED';
+              return (
+                <TouchableOpacity
+                  key={character}
+                  style={[
+                    styles.practiceTile,
+                    { backgroundColor: masteryBg, borderColor: masteryBorder },
+                    /^[0-9]$/.test(character) && styles.practiceTileNumber,
+                  ]}
+                  onPress={() => openPractice(character)}
+                >
+                  <Text style={styles.practiceTileText}>{character}</Text>
+                  {best > 0 && (
+                    <Text style={styles.practiceTileBadge}>{best}%</Text>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
 
@@ -748,6 +762,7 @@ const styles = StyleSheet.create({
   practiceTile: { width: (SCREEN_WIDTH - 76) / 6, aspectRatio: 0.9, borderRadius: 12, backgroundColor: '#FFF7ED', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#FED7AA' },
   practiceTileNumber: { backgroundColor: '#E0F2FE', borderColor: '#BAE6FD' },
   practiceTileText: { fontSize: normalize(18), fontWeight: '900', color: '#7C2D12' },
+  practiceTileBadge: { position: 'absolute', bottom: 2, fontSize: normalize(7), fontWeight: '700', color: '#6B7280' },
   
   metricsGrid: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 15 },
   metricCard: { width: '48%', borderRadius: 20, padding: 15, alignItems: 'center', elevation: 1 },

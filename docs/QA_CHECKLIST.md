@@ -28,6 +28,14 @@ Also test each of the above with **offline** and **online** network states.
 | 10 | Parent practice hub | Free pick works; "Practice all" advances through characters |
 | 11 | QR sync | Teacher QR → parent dashboard; invalid QR rejected |
 | 12 | Offline | Progress saved locally; no spinner stuck; sync resumes later |
+| 13 | Entrance animation | Letter bounces + wiggles on first render; ghost demo starts after |
+| 14 | Reduce motion (Teacher) | Toggle "Letter Animation" OFF → no entrance; canvas stays static |
+| 15 | Reduce motion (Parent) | Settings → toggle OFF → no entrance animation |
+| 16 | Parent practice-first | App opens to Practice Hub even without QR sync |
+| 17 | Parent QR optional | "Sync with teacher" button opens scanner; cancel returns to dashboard |
+| 18 | Parent recommended next | Card shows a letter; "Start" opens sandbox for that letter |
+| 19 | Parent daily goal | Progress bar updates as distinct letters are practiced |
+| 20 | Parent settings | Language / haptic / motion toggles persist after restart |
 
 ## 3. Automated evidence
 
@@ -66,6 +74,6 @@ A legs only : blocked (expected)
 
 ## 5. Known limitations
 
-- iPads and browsers have no haptic motor — visual + audio cues are used instead.
 - Web QR camera falls back to QR image upload.
-- Filipino TTS voice depends on the device; a recorded child voice is pending.
+- Recorded Filipino voice lines ship for **A, B, C** (start + finish); other letters use device TTS.
+- Haptics are unavailable on web/iPad; visual + audio cues are used instead.

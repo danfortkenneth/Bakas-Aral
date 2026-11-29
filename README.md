@@ -13,7 +13,7 @@ Built with **Expo + React Native** and **Firebase**.
 | **Bakás (Tracing)** | Letter/number tracing game with haptic + audio feedback |
 | **Progress** | Accuracy and activity tracking per student |
 | **Teacher Dashboard** | Manage classes, view student accuracy, generate QR codes |
-| **Parent Dashboard** | Monitor a child's progress, sticker book, sandbox |
+| **Parent Dashboard** | Practice-first home tracing, optional QR sync with teacher, local progress, sticker book, sandbox |
 | **QR Scanning** | Parents scan a teacher-issued QR to link a student |
 | **Admin Dashboard** | Account and system management |
 | **Bilingual UI** | English / Filipino toggle |
@@ -82,7 +82,7 @@ app/                     # Expo Router routes
   index.tsx              # Welcome screen
   (auth)/                # Role selection, login, signup
   (tabs)/                # Home, Bakás, Progress, Teacher, Admin
-  parent-dashboard/      # Parent home, progress, QR scanner, sticker book, sandbox
+  parent-dashboard/      # Practice-first home, optional QR sync, progress, sticker book, sandbox
 components/              # Shared UI components
 constants/               # Theme, avatars, traceable characters
 hooks/                   # Theme / color-scheme hooks
@@ -99,8 +99,9 @@ SVG `path`, the hit `points` spread by arc length, and the `segments` used for
 tracing screens.
 
 `constants/characterLibrary.ts` layers the optional assets on top (anchor word,
-image, sounds). Only **A** and **B** currently ship with artwork/audio; every other
-character falls back to a text badge and silence.
+image, sounds). **A**, **B**, and **C** currently ship with recorded Filipino voice
+lines and anchor artwork; every other character falls back to a text badge and
+text-to-speech. The teacher dashboard can override anchor words at runtime.
 
 > **Focus build:** only **A, B, C** and the numbers **1, 2** are enabled right now.
 > The active set is defined once by `LETTERS` / `NUMBERS` in `characterLibrary.ts`;
@@ -117,11 +118,14 @@ an entry to `CHARACTER_ASSETS` — no screen changes needed.
 a dark-teal character with a white sticker outline, white checkpoint dots, and a
 purple patterned fill that grows **along the covered guide segments** (so it
 stays inside the letter even when a child's finger wanders). A faint dashed
-centreline shows the route and fades as the child fills it, and a **demo bee**
-traces the whole character once before the first touch. A bee follows the finger
-after that, and a beehive marks the end of the current stroke — the friendly cue
-that replaces direction arrows. Game rules are unchanged: dots, coverage, haptics,
-undo and the sticker reward are still driven by the screens.
+centreline shows the route and fades as the child fills it. Before the first
+touch, the letter plays a **gentle entrance animation** (bounce + wiggle) and a
+**ghost light** traces the current stroke; the entrance can be disabled from
+**Teacher → Letter Animation** (reduce-motion). A glowing cursor follows the
+finger after that, and numbered markers (1, 2, 3 …) mark the start of each
+stroke. The backdrop is a soft sky-and-grass scene with a few decorative stars.
+Game rules are unchanged: dots, coverage, haptics, undo and the sticker reward are
+still driven by the screens.
 
 A side **speaking avatar** (`components/SpeakingAvatar.tsx`) gives the child a
 short instruction, says the character's sound twice when a trace starts
@@ -194,8 +198,8 @@ The app is portrait-only and works from 320 dp phones up to 12.9" tablets:
 
 ## Roles
 
-- **Parent / Magulang** — monitor a child's progress and activities
-- **Teacher / Guro** — manage classes and track each child's accuracy
+- **Parent / Magulang** — practice at home with the child, view school progress (via optional QR sync), and track local practice
+- **Teacher / Guro** — manage classes, track each child's accuracy, generate QR codes, configure settings
 - **System Admin** — manage system settings and accounts
 
 Children never sign in. Auth exists only for adult roles and for ownership of
