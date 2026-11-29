@@ -6,7 +6,7 @@
  * characters that actually have files in `assets/` get them, so the tracing
  * screens must treat image/audio as optional.
  *
- * For the current focus build only A, B, C and the numbers 1 and 2 are enabled.
+ * For the current focus build A–H and the numbers 1 and 2 are enabled.
  * To bring back the full alphabet, restore the lists in `LETTERS` / `NUMBERS`
  * below and the original ranges in `traceableData.ts`.
  */
@@ -15,7 +15,7 @@ import { ANCHOR_WORDS, TRACEABLE_DATA, type TraceCharacter } from './traceableDa
 export type CharacterEntry = TraceCharacter & {
   /** Anchor word shown on the reward card (e.g. "Atis" for A). */
   word: string;
-  /** Optional artwork — only A and B ship with images today. */
+  /** Optional artwork — A–H ship with images today. */
   image?: number;
 };
 
@@ -24,10 +24,16 @@ type CharacterAssets = Pick<CharacterEntry, 'image'>;
 const CHARACTER_ASSETS: Record<string, CharacterAssets> = {
   A: { image: require('../assets/images/Atis.png') },
   B: { image: require('../assets/images/Bahay.png') },
+  C: { image: require('../assets/images/cake.png') },
+  D: { image: require('../assets/images/dahon.png') },
+  E: { image: require('../assets/images/elepante.png') },
+  F: { image: require('../assets/images/french fries.png') },
+  G: { image: require('../assets/images/gatas.png') },
+  H: { image: require('../assets/images/hari.png') },
 };
 
 /** Letters in teaching order (focus build). */
-export const LETTERS: string[] = 'ABC'.split('');
+export const LETTERS: string[] = 'ABCDEFGH'.split('');
 
 /** Digits in teaching order (focus build). */
 export const NUMBERS: string[] = '12'.split('');
@@ -54,6 +60,11 @@ const ENGLISH_WORDS: Record<string, string> = {
   A: 'Apple',
   B: 'House',
   C: 'Cake',
+  D: 'Leaf',
+  E: 'Elephant',
+  F: 'Fries',
+  G: 'Milk',
+  H: 'King',
   '1': 'One',
   '2': 'Two',
 };
@@ -63,6 +74,11 @@ export const LETTER_COLORS: Record<string, string> = {
   A: '#1736D6',
   B: '#F21117',
   C: '#FFD400',
+  D: '#10B981',
+  E: '#F97316',
+  F: '#EC4899',
+  G: '#14B8A6',
+  H: '#8B5CF6',
 };
 
 /** Short sounds used when the child first touches a character. */
@@ -70,6 +86,11 @@ const PHONETIC_SOUNDS: Record<string, string> = {
   A: 'Ah',
   B: 'Buh',
   C: 'Kuh',
+  D: 'Duh',
+  E: 'Eh',
+  F: 'Fuh',
+  G: 'Guh',
+  H: 'Huh',
   '1': 'One',
   '2': 'Two',
 };
@@ -88,6 +109,11 @@ const FILIPINO_WORDS: Record<string, string> = {
   A: 'Araw',
   B: 'Baso',
   C: 'Cake',
+  D: 'Dahon',
+  E: 'Elepante',
+  F: 'French Fries',
+  G: 'Gatas',
+  H: 'Hari',
   '1': 'Isa',
   '2': 'Dalawa',
 };

@@ -28,4 +28,29 @@ export const VOICE_LINES: Record<string, VoiceLine> = {
     finish: require('../assets/sounds/voice/CAKE.m4a'),
     image: require('../assets/images/cake.png'),
   },
+  D: {
+    start: require('../assets/sounds/voice/LETRA D.m4a'),
+    finish: require('../assets/sounds/voice/DAHON.m4a'),
+    image: require('../assets/images/dahon.png'),
+  },
+  E: {
+    start: require('../assets/sounds/voice/LETRA E.m4a'),
+    finish: require('../assets/sounds/voice/ELEPANTE.m4a'),
+    image: require('../assets/images/elepante.png'),
+  },
+  F: {
+    start: require('../assets/sounds/voice/LETRA F.m4a'),
+    finish: require('../assets/sounds/voice/FRENCH FRIES.m4a'),
+    image: require('../assets/images/french fries.png'),
+  },
+  G: {
+    start: require('../assets/sounds/voice/LETRA G.m4a'),
+    finish: require('../assets/sounds/voice/GATAS.m4a'),
+    image: require('../assets/images/gatas.png'),
+  },
+  H: {
+    start: require('../assets/sounds/voice/LETRA H.m4a'),
+    finish: require('../assets/sounds/voice/HARI.m4a'),
+    image: require('../assets/images/hari.png'),
+  },
 };
