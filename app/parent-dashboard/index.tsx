@@ -318,6 +318,49 @@ export default function ParentsDashboardScreen() {
   // When no QR sync yet, fall back to a local "home practice" profile so the
   // dashboard still renders and the child can practice freely.
   const practicedLetters = [...new Set(homePractice.map((r) => r.letter).filter(Boolean))];
+
+  const parentTips = lang === 'ph'
+    ? [
+        'Hawakan ang kamay ng bata habang nagsusulat para masanay sa galaw.',
+        'Purihin ang bata kahit maliit na pag-unlad — nakakatulong sa kumpiyansa.',
+        'Magsanay ng 5 minuto lang araw-araw — mas epektibo kaysa matagal na isang beses.',
+        'Gamitin ang mga salitang "pababa", "pakanan", "pakaliwa" habang nagsusulat.',
+        'I-celebrate ang bawat natapos na letra — sticker ang gantimpala!',
+      ]
+    : [
+        'Hold your child\'s hand while tracing to build muscle memory.',
+        'Praise small progress — it builds confidence.',
+        '5 minutes a day is more effective than one long session.',
+        'Use words like "down", "right", "left" while tracing.',
+        'Celebrate every finished letter — stickers are the reward!',
+      ];
+  const tipIndex = new Date().getDate() % parentTips.length;
+  const dailyTip = parentTips[tipIndex];
+
+  // Daily goal: practice 3 distinct letters today.
+  const dailyGoal = 3;
+  const dailyProgress = Math.min(practicedLetters.length, dailyGoal);
+
+  // Recommended next letter: least-practiced / lowest best-accuracy letter.
+  const recommendedLetter = (() => {
+    if (ALL_CHARACTERS.length === 0) return 'A';
+    let best = ALL_CHARACTERS[0];
+    let bestScore = Infinity;
+    ALL_CHARACTERS.forEach((char) => {
+      const sessions = homePractice.filter((r) => r.letter === char);
+      const count = sessions.length;
+      const bestAcc = sessions.length
+        ? Math.max(...sessions.map((r) => parseInt(String(r.accuracy || '0').replace(/[^0-9]/g, ''), 10)))
+        : 0;
+      // Lower count / lower accuracy = higher priority (lower score).
+      const score = count * 100 + bestAcc;
+      if (score < bestScore) {
+        bestScore = score;
+        best = char;
+      }
+    });
+    return best;
+  })();
   const avgAcc = homePractice.length
     ? Math.round(homePractice.reduce((s, r) => s + parseInt(String(r.accuracy || '0').replace(/[^0-9]/g, ''), 10), 0) / homePractice.length)
     : 0;
@@ -428,6 +471,60 @@ export default function ParentsDashboardScreen() {
           </TouchableOpacity>
         </View>
         )}
+
+        {/* RECOMMENDED NEXT LETTER */}
+        <View style={styles.recommendedCard}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+            <Ionicons name="bulb-outline" size={18} color="#F59E0B" style={{ marginRight: 6 }} />
+            <Text style={styles.recommendedTitle}>{lang === 'ph' ? 'Mungkahing susunod' : 'Recommended next'}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={styles.recommendedBadge}>
+                <Text style={styles.recommendedBadgeText}>{recommendedLetter}</Text>
+              </View>
+              <Text style={styles.recommendedSub}>
+                {lang === 'ph'
+                  ? `Magsanay ng ${recommendedLetter} para masanay.`
+                  : `Practice ${recommendedLetter} to build confidence.`}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.recommendedBtn}
+              onPress={() => openPractice(recommendedLetter)}
+            >
+              <Text style={styles.recommendedBtnText}>{lang === 'ph' ? 'Simulan' : 'Start'}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* DAILY GOAL */}
+        <View style={styles.goalCard}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Ionicons name="flag-outline" size={18} color="#10B981" style={{ marginRight: 6 }} />
+              <Text style={styles.goalTitle}>{lang === 'ph' ? 'Layunin' : 'Goal'}</Text>
+            </View>
+            <Text style={styles.goalCount}>{`${dailyProgress}/${dailyGoal}`}</Text>
+          </View>
+          <View style={styles.goalBarBg}>
+            <View style={[styles.goalBarFill, { width: `${(dailyProgress / dailyGoal) * 100}%` }]} />
+          </View>
+          <Text style={styles.goalSub}>
+            {lang === 'ph'
+              ? `Magsanay ng ${dailyGoal} magkaibang letra para makumpleto.`
+              : `Practice ${dailyGoal} different letters to complete.`}
+          </Text>
+        </View>
+
+        {/* PARENT TIP */}
+        <View style={styles.tipCard}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+            <Ionicons name="heart-outline" size={16} color="#EC4899" style={{ marginRight: 6 }} />
+            <Text style={styles.tipTitle}>{lang === 'ph' ? 'Payo para sa magulang' : 'Parent tip'}</Text>
+          </View>
+          <Text style={styles.tipText}>{dailyTip}</Text>
+        </View>
 
         {/* PRACTICE HUB — free practice + guided set */}
         <View style={styles.practiceHub}>
@@ -674,6 +771,25 @@ const styles = StyleSheet.create({
   badgeTextDone: { color: '#16A34A', fontSize: normalize(8), fontWeight: '900' },
 
   settingsCard: { backgroundColor: 'white', borderRadius: 20, padding: 16, marginBottom: 15, elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4 },
+
+  recommendedCard: { backgroundColor: '#FFFBEB', borderRadius: 20, padding: 16, marginBottom: 15, borderWidth: 1, borderColor: '#FDE68A' },
+  recommendedTitle: { fontSize: normalize(12), fontWeight: '900', color: '#92400E' },
+  recommendedBadge: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#F59E0B', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  recommendedBadgeText: { color: 'white', fontWeight: '900', fontSize: normalize(20) },
+  recommendedSub: { fontSize: normalize(10), color: '#78350F', flex: 1 },
+  recommendedBtn: { backgroundColor: '#F59E0B', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12 },
+  recommendedBtnText: { color: 'white', fontWeight: '900', fontSize: normalize(10) },
+
+  goalCard: { backgroundColor: 'white', borderRadius: 20, padding: 16, marginBottom: 15, elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4 },
+  goalTitle: { fontSize: normalize(12), fontWeight: '900', color: '#1F2937' },
+  goalCount: { fontSize: normalize(12), fontWeight: '900', color: '#10B981' },
+  goalBarBg: { height: 8, backgroundColor: '#E5E7EB', borderRadius: 4, overflow: 'hidden', marginBottom: 6 },
+  goalBarFill: { height: '100%', backgroundColor: '#10B981', borderRadius: 4 },
+  goalSub: { fontSize: normalize(9), color: '#6B7280' },
+
+  tipCard: { backgroundColor: '#FDF2F8', borderRadius: 20, padding: 16, marginBottom: 15, borderWidth: 1, borderColor: '#FBCFE8' },
+  tipTitle: { fontSize: normalize(11), fontWeight: '900', color: '#9D174D' },
+  tipText: { fontSize: normalize(10), color: '#831843', lineHeight: 16 },
   settingsTitle: { fontSize: normalize(12), fontWeight: '900', color: '#1F2937', marginBottom: 10 },
   settingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
 
