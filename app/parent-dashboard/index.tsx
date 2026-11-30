@@ -101,7 +101,7 @@ export default function ParentsDashboardScreen() {
         accuracy: parsedData.accuracy || "100%",
         duration: parsedData.duration || "0s",
         starsEarned: parsedData.starsEarned || 3,
-        unlockedStickers: parsedData.unlockedStickers || ['A'],
+        unlockedStickers: parsedData.unlockedStickers || [],
         charBreakdown: parsedData.charBreakdown || { 'A': { accuracy: parsedData.accuracy || '100%', status: 'DONE' } },
         timestamp: parsedData.timestamp || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         school: parsedData.school || "Bakas-Aral Learning Center"
@@ -109,6 +109,14 @@ export default function ParentsDashboardScreen() {
 
       await AsyncStorage.removeItem('@parent_active_child');
       await AsyncStorage.setItem('@parent_active_child', JSON.stringify(fullReport));
+
+     // Save pairing info for future real-time sync (Phase 2+).
+     if (parsedData.studentId && parsedData.teacherUid) {
+       await AsyncStorage.setItem('@parent_paired_student', JSON.stringify({
+         studentId: parsedData.studentId,
+         teacherUid: parsedData.teacherUid,
+       }));
+     }
 
       setSavedProgress(fullReport);
       setIsScanning(false);
@@ -607,6 +615,18 @@ export default function ParentsDashboardScreen() {
               </View>
             </View>
           </View>
+
+          <TouchableOpacity
+            style={styles.stickerBookBtn}
+            onPress={() => router.push('/parent-dashboard/sticker-book' as any)}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="albums-outline" size={16} color="#7C3AED" />
+            <Text style={styles.stickerBookBtnText}>
+              {lang === 'ph' ? 'Tingnan ang Sticker Album' : 'View Sticker Album'}
+            </Text>
+            <Ionicons name="chevron-forward" size={16} color="#7C3AED" />
+          </TouchableOpacity>
         </View>
 
         {/* PER LETTER BREAKDOWN (QR sync) */}
@@ -775,6 +795,8 @@ const styles = StyleSheet.create({
   rewardCount: { fontSize: normalize(14), fontWeight: '900', color: '#1F2937' },
   rewardLabel: { fontSize: normalize(9), fontWeight: '700', color: '#78716C' },
   rewardDivider: { width: 1, height: 30, backgroundColor: '#FDE68A' },
+  stickerBookBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 12, paddingVertical: 10, borderRadius: 12, backgroundColor: '#F5F3FF', borderWidth: 1, borderColor: '#DDD6FE' },
+  stickerBookBtnText: { fontSize: normalize(11), fontWeight: '700', color: '#7C3AED' },
 
   historySection: { backgroundColor: 'white', borderRadius: 25, padding: 20, marginBottom: 15 },
   sectionTitle: { fontSize: normalize(12), fontWeight: '900', color: '#333', marginBottom: 12 },

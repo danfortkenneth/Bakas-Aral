@@ -1,13 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { COLORS } from '../../lib/theme';
-import { StyleSheet, Text, View, ScrollView, SafeAreaView, Dimensions, PixelRatio, ActivityIndicator } from 'react-native';
+import { StyleSheet, Text, View, ScrollView, SafeAreaView, Dimensions, PixelRatio, ActivityIndicator, RefreshControl, TouchableOpacity } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { useLanguage } from '../_layout';
 import { db, auth } from '../../lib/firebase';
 import { collection, query, where, onSnapshot, doc } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
 import { scaleFor } from '../../lib/responsive';
 import { ALL_CHARACTERS } from '../../constants/characterLibrary';
+import { TRACEABLE_LETTERS, TRACEABLE_NUMBERS } from '../../constants/traceableData';
+import { loadStickers } from '../../lib/stickers';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const scale = scaleFor(SCREEN_WIDTH);
@@ -23,9 +26,11 @@ interface DayActivity {
 }
 
 const AVAILABLE_ITEMS = ALL_CHARACTERS;
+const ALL = [...TRACEABLE_LETTERS, ...TRACEABLE_NUMBERS];
 
 export default function ProgressScreen() {
   const { lang } = useLanguage();
+  const router = useRouter();
   const dayNames = useMemo(
     () => lang === 'ph'
       ? ['Lin', 'Lun', 'Mar', 'Miy', 'Huw', 'Biy', 'Sab']
@@ -34,14 +39,29 @@ export default function ProgressScreen() {
   );
 
   const [activeStudentId, setActiveStudentId] = useState<string | null>(null);
+  const [activeStudentAvatar, setActiveStudentAvatar] = useState<string | null>(null);
+
+  const avatarEmoji = (avatar: string | null) => {
+    const map: Record<string, string> = {
+      tiger: '🐯', lion: '🦁', bear: '🐻', rabbit: '🐰', panda: '🐼',
+      fox: '🦊', koala: '🐨', monkey: '🐵', cat: '🐱', dog: '🐶',
+      pig: '🐷', mouse: '🐭',
+    };
+    return avatar ? (map[avatar.toLowerCase()] || '👶') : null;
+  };
   const [activeStudentName, setActiveStudentName] = useState<string>('---');
   const [avgAccuracy, setAvgAccuracy] = useState<number>(0);
+  const [thisWeekAccuracy, setThisWeekAccuracy] = useState<number | null>(null);
+  const [prevWeekAccuracy, setPrevWeekAccuracy] = useState<number | null>(null);
   const [totalSessions, setTotalSessions] = useState<number>(0);
   const [totalStars, setTotalStars] = useState<number>(0);
   const [totalDurationSeconds, setTotalDurationSeconds] = useState<number>(0);
   const [weeklyData, setWeeklyData] = useState<DayActivity[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [charStats, setCharStats] = useState<CharacterStats>({});
+  const [stickers, setStickers] = useState<string[]>([]);
+  const [teacherUid, setTeacherUid] = useState<string | null>(null);
 
   useEffect(() => {
     let unsubscribeTeacher: () => void = () => {};
@@ -57,6 +77,13 @@ export default function ProgressScreen() {
         let durationSum = 0;
         const tempCharStats: CharacterStats = {};
         const dayCounts: { [key: number]: number } = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+
+        const now = new Date();
+        const msPerDay = 24 * 60 * 60 * 1000;
+        const thisWeekStart = new Date(now.getTime() - 7 * msPerDay);
+        const prevWeekStart = new Date(now.getTime() - 14 * msPerDay);
+        let thisWeekAcc = 0, thisWeekCount = 0;
+        let prevWeekAcc = 0, prevWeekCount = 0;
 
         querySnapshot.forEach((docSnap) => {
           const data = docSnap.data();
@@ -86,6 +113,15 @@ export default function ProgressScreen() {
             const dayOfWeek = timestamp.getDay();
             dayCounts[dayOfWeek] = (dayCounts[dayOfWeek] || 0) + 1;
 
+            // Trend buckets
+            if (timestamp >= thisWeekStart) {
+              thisWeekAcc += acc;
+              thisWeekCount++;
+            } else if (timestamp >= prevWeekStart) {
+              prevWeekAcc += acc;
+              prevWeekCount++;
+            }
+
             if (char) {
               if (!tempCharStats[char]) {
                 tempCharStats[char] = { totalAcc: acc, count: 1 } as any;
@@ -114,6 +150,8 @@ export default function ProgressScreen() {
         setWeeklyData(formattedWeekly);
         setCharStats(finalizedStats);
         setAvgAccuracy(count > 0 ? Math.round(totalAcc / count) : 0);
+        setThisWeekAccuracy(thisWeekCount > 0 ? Math.round(thisWeekAcc / thisWeekCount) : null);
+        setPrevWeekAccuracy(prevWeekCount > 0 ? Math.round(prevWeekAcc / prevWeekCount) : null);
         setTotalSessions(count);
         setTotalStars(stars);
         setTotalDurationSeconds(durationSum);
@@ -126,9 +164,13 @@ export default function ProgressScreen() {
 
     const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
       if (!currentUser) {
+        setTeacherUid(null);
         setActiveStudentId(null);
+        setActiveStudentAvatar(null);
         setActiveStudentName(lang === 'ph' ? 'Walang napiling bata' : 'No student selected');
         setAvgAccuracy(0);
+        setThisWeekAccuracy(null);
+        setPrevWeekAccuracy(null);
         setTotalSessions(0);
         setTotalStars(0);
         setTotalDurationSeconds(0);
@@ -139,6 +181,7 @@ export default function ProgressScreen() {
       }
 
       setLoading(true);
+      setTeacherUid(currentUser.uid);
 
       const teacherDocRef = doc(db, "users", currentUser.uid);
       unsubscribeTeacher = onSnapshot(teacherDocRef, (docSnap) => {
@@ -147,6 +190,7 @@ export default function ProgressScreen() {
           const currentStudentId = data.activeStudentId || null;
           
           setActiveStudentId(currentStudentId);
+          setActiveStudentAvatar(data.activeStudentAvatar || null);
           setActiveStudentName(data.activeStudentName || (lang === 'ph' ? 'Walang napiling bata' : 'No student selected'));
 
           if (currentStudentId) {
@@ -154,6 +198,8 @@ export default function ProgressScreen() {
             unsubscribeSessions = listenToStudentProgress(currentStudentId);
           } else {
             setAvgAccuracy(0);
+            setThisWeekAccuracy(null);
+            setPrevWeekAccuracy(null);
             setTotalSessions(0);
             setTotalStars(0);
             setTotalDurationSeconds(0);
@@ -176,6 +222,23 @@ export default function ProgressScreen() {
       unsubscribeSessions();
     };
   }, [lang, dayNames]);
+
+  // Load device-local sticker collection (fallback)
+  useEffect(() => {
+    loadStickers().then(setStickers);
+  }, []);
+
+  // Real-time per-student sticker subscription (teacher side)
+  useEffect(() => {
+    if (!teacherUid || !activeStudentId) return;
+    let unsub: (() => void) | null = null;
+    (async () => {
+      // Import dynamically to avoid circular issues
+      const { subscribeStudentStickers } = await import('../../lib/stickers');
+      unsub = subscribeStudentStickers(teacherUid, activeStudentId, (s) => setStickers(s));
+    })();
+    return () => { if (unsub) unsub(); };
+  }, [teacherUid, activeStudentId]);
 
   // Helper para i-format ang segundo sa mins o hrs
   const formatDuration = (seconds: number) => {
@@ -211,9 +274,30 @@ export default function ProgressScreen() {
 
   const maxWeeklyCount = Math.max(...weeklyData.map(d => d.count), 1);
 
+  // Trend insight: this week vs last week accuracy
+  const trendDelta = (thisWeekAccuracy !== null && prevWeekAccuracy !== null) ? thisWeekAccuracy - prevWeekAccuracy : null;
+
+  // Most / least mastered letters
+  const playedEntries = Object.entries(charStats).filter(([, s]) => s.count > 0);
+  const mostMastered = playedEntries.length ? playedEntries.reduce((a, b) => (a[1].accuracy > b[1].accuracy ? a : b))[0] : null;
+  const leastMastered = playedEntries.length ? playedEntries.reduce((a, b) => (a[1].accuracy < b[1].accuracy ? a : b))[0] : null;
+
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              setTimeout(() => setRefreshing(false), 800);
+            }}
+            tintColor="#F77F67"
+          />
+        }
+      >
         
         {/* HEADER */}
         <View style={styles.header}>
@@ -222,9 +306,13 @@ export default function ProgressScreen() {
             <Text style={styles.mainTitle}>{activeStudentName}</Text>
           </View>
           <View style={styles.avatar}>
-            <Text style={{ color: 'white', fontWeight: 'bold', fontSize: normalize(16) }}>
-              {activeStudentName.charAt(0).toUpperCase()}
-            </Text>
+            {avatarEmoji(activeStudentAvatar) ? (
+              <Text style={{ fontSize: normalize(20) }}>{avatarEmoji(activeStudentAvatar)}</Text>
+            ) : (
+              <Text style={{ color: 'white', fontWeight: 'bold', fontSize: normalize(16) }}>
+                {activeStudentName.charAt(0).toUpperCase()}
+              </Text>
+            )}
           </View>
         </View>
 
@@ -278,6 +366,37 @@ export default function ProgressScreen() {
           )}
         </View>
 
+        {/* INSIGHTS */}
+        {(trendDelta !== null || mostMastered) && (
+          <View style={styles.insightCard}>
+            <View style={styles.insightRow}>
+              <Ionicons name="trending-up-outline" size={18} color="#0284C7" />
+              <Text style={styles.insightText}>
+                {trendDelta === null
+                  ? (lang === 'ph' ? 'Walang sapat na data para sa trend.' : 'Not enough data for a trend yet.')
+                  : trendDelta > 0
+                    ? (lang === 'ph' ? `+${trendDelta}% mas mataas ngayong linggo kaysa nakaraan.` : `+${trendDelta}% higher this week than last week.`)
+                    : trendDelta < 0
+                      ? (lang === 'ph' ? `${trendDelta}% mas mababa ngayong linggo.` : `${trendDelta}% lower this week.`)
+                      : (lang === 'ph' ? 'Pareho ang accuracy ngayong linggo.' : 'Accuracy is steady this week.')}
+              </Text>
+            </View>
+            {mostMastered && (
+              <View style={styles.insightRow}>
+                <Ionicons name="trophy-outline" size={18} color="#D97706" />
+                <Text style={styles.insightText}>
+                  {lang === 'ph'
+                    ? `Pinakamalakas: ${mostMastered} (${mostMastered ? charStats[mostMastered].accuracy : 0}%).`
+                    : `Strongest: ${mostMastered} (${charStats[mostMastered].accuracy}%).`}
+                  {leastMastered && leastMastered !== mostMastered
+                    ? (lang === 'ph' ? `  Pinakakailangan: ${leastMastered} (${charStats[leastMastered].accuracy}%).` : `  Needs work: ${leastMastered} (${charStats[leastMastered].accuracy}%).`)
+                    : ''}
+                </Text>
+              </View>
+            )}
+          </View>
+        )}
+
         {/* DETAILED BREAKDOWN WITH COLOR-CODED MASTERY */}
         <View style={styles.sessionList}>
           <Text style={styles.sectionTitle}>
@@ -287,7 +406,11 @@ export default function ProgressScreen() {
           {loading ? (
             <ActivityIndicator size="large" color="#F77F67" style={{ marginVertical: 20 }} />
           ) : !activeStudentId ? (
-            <Text style={styles.emptyText}>{lang === 'ph' ? 'Pumili muna ng mag-aaral.' : 'Please select a student first.'}</Text>
+            <View style={styles.emptyState}>
+              <Ionicons name="person-outline" size={40} color="#D1D5DB" />
+              <Text style={styles.emptyText}>{lang === 'ph' ? 'Pumili muna ng mag-aaral.' : 'Please select a student first.'}</Text>
+              <Text style={styles.emptySub}>{lang === 'ph' ? 'Pumunta sa Teacher Dashboard para pumili.' : 'Go to Teacher Dashboard to select one.'}</Text>
+            </View>
           ) : (
             AVAILABLE_ITEMS.map((item) => {
               const stat = charStats[item];
@@ -326,6 +449,28 @@ export default function ProgressScreen() {
           )}
         </View>
 
+        {/* STICKER COLLECTION (device-local) */}
+        <View style={styles.stickerCard}>
+          <View style={styles.stickerHeader}>
+            <Ionicons name="albums-outline" size={18} color="#7C3AED" />
+            <Text style={styles.stickerTitle}>
+              {lang === 'ph' ? 'Sticker Collection' : 'Sticker Collection'}
+            </Text>
+            <Text style={styles.stickerCount}>{`${stickers.length}/${ALL.length}`}</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.stickerLinkBtn}
+            onPress={() => router.push('/parent-dashboard/sticker-book' as any)}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="albums-outline" size={16} color="#7C3AED" />
+            <Text style={styles.stickerLinkText}>
+              {lang === 'ph' ? 'Tingnan ang Sticker Album' : 'View Sticker Album'}
+            </Text>
+            <Ionicons name="chevron-forward" size={16} color="#7C3AED" />
+          </TouchableOpacity>
+        </View>
+
       </ScrollView>
     </SafeAreaView>
   );
@@ -355,6 +500,12 @@ const styles = StyleSheet.create({
 
   sessionList: { backgroundColor: 'white', borderRadius: 24, padding: 20 },
   emptyText: { textAlign: 'center', color: '#9CA3AF', marginVertical: 15 },
+  emptyState: { alignItems: 'center', padding: 30, gap: 6 },
+  emptySub: { fontSize: normalize(10), color: '#A8A29E', textAlign: 'center' },
+
+  insightCard: { backgroundColor: 'white', borderRadius: 18, padding: 14, marginBottom: 15, elevation: 1, gap: 8 },
+  insightRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  insightText: { flex: 1, fontSize: normalize(11), color: '#44403C', lineHeight: 16 },
   charRecordRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F5F5F4' },
   charLeft: { flexDirection: 'row', alignItems: 'center', flex: 1 },
   charBox: { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
@@ -364,5 +515,12 @@ const styles = StyleSheet.create({
   charLabelTitle: { fontWeight: 'bold', fontSize: normalize(12), color: '#292524' },
   charSubLabel: { fontSize: normalize(10), color: '#A8A29E', marginTop: 1 },
   badgeContainer: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8 },
-  badgeText: { fontSize: normalize(9), fontWeight: '900' }
+  badgeText: { fontSize: normalize(9), fontWeight: '900' },
+
+  stickerCard: { backgroundColor: 'white', borderRadius: 18, padding: 16, marginTop: 15, elevation: 1 },
+  stickerHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
+  stickerTitle: { flex: 1, fontSize: normalize(13), fontWeight: '800', color: '#292524' },
+  stickerCount: { fontSize: normalize(12), fontWeight: '900', color: '#7C3AED' },
+  stickerLinkBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 12, backgroundColor: '#F5F3FF', borderWidth: 1, borderColor: '#DDD6FE' },
+  stickerLinkText: { fontSize: normalize(11), fontWeight: '700', color: '#7C3AED' }
 });

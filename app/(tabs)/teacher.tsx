@@ -18,6 +18,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLanguage } from '../_layout'; 
 import { useRouter } from 'expo-router'; 
 import { auth, db } from '../../lib/firebase';
+import { loadStudentStickers } from '../../lib/stickers';
 import { ALL_CHARACTERS } from '../../constants/characterLibrary';
 import { scaleFor } from '../../lib/responsive';
 import {
@@ -297,16 +298,28 @@ export default function TeacherScreen() {
               const activeName = selectedStudent?.fullName || "Estudyante";
               const timeString = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
+              const currentUser = auth.currentUser;
+              if (!currentUser) { setUpdatingSession(false); return; }
+              let realStickers: string[] = [];
+              if (selectedStudent?.id) {
+                try {
+                  realStickers = await loadStudentStickers(currentUser.uid, selectedStudent!.id);
+                } catch {
+                  realStickers = [];
+                }
+              }
+
               const reportObj = {
                 appIdentifier: "BAKAS_ARAL_PARENT_SYNC",
                 teacherName: teacherFirstName,
+                teacherUid: currentUser?.uid || "",
                 studentId: selectedStudent?.id || "N/A",
                 nickname: activeName,
                 avatar: activeStudentAvatar,
                 accuracy: `${simulatedAccuracy}%`,
                 duration: `${simulatedTime}s`,
                 starsEarned: simulatedAccuracy >= 90 ? 3 : (simulatedAccuracy >= 75 ? 2 : 1),
-                unlockedStickers: ['A', 'B'],
+                unlockedStickers: realStickers.length ? realStickers : [],
                 charBreakdown: {
                   'A': { accuracy: `${simulatedAccuracy}%`, status: 'DONE' },
                   'B': { accuracy: '88%', status: 'DONE' }

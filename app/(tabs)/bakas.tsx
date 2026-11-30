@@ -5,7 +5,8 @@ import { createAudioPlayer } from 'expo-audio';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { normalizeFor, useResponsive } from '../../lib/responsive';
-import { unlockSticker } from '../../lib/stickers';
+import { unlockSticker, unlockStudentSticker } from '../../lib/stickers';
+import { auth } from '../../lib/firebase';
 import { hintLevelFor, loadAttempts, recordAttempt, type HintLevel } from '../../lib/adaptive';
 import { COLORS, RADIUS } from '../../lib/theme';
 import { haptics } from '../../lib/haptics';
@@ -424,7 +425,12 @@ export default function BakasScreen() {
 
     haptics.replayStrokes(strokePoints.current);
     haptics.finished();
-    unlockSticker(selectedChar);
+    const teacherUid = auth.currentUser?.uid;
+    if (teacherUid && studentId) {
+      unlockStudentSticker(teacherUid, studentId, selectedChar).catch(() => {});
+    } else {
+      unlockSticker(selectedChar);
+    }
     recordAttempt(selectedChar);
     saveSessionToDatabase(calculatedScore);
 

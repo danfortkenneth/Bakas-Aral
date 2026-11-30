@@ -63,8 +63,10 @@ export default function StickerBook() {
             >
               {unlocked && art ? (
                 <Image source={art} style={styles.art} resizeMode="contain" />
+              ) : unlocked ? (
+                <Ionicons name="star" size={30} color="#F59E0B" />
               ) : (
-                <Text style={styles.emoji}>{unlocked ? '⭐' : '🔒'}</Text>
+                <Ionicons name="lock-closed" size={24} color="#9CA3AF" />
               )}
               <Text style={[styles.char, !unlocked && styles.charLocked]}>{character}</Text>
             </View>
@@ -87,7 +89,6 @@ const styles = StyleSheet.create({
   stickerUnlocked: { backgroundColor: '#F0FDF4', borderWidth: 2, borderColor: '#4ADE80' },
   stickerLocked: { backgroundColor: '#F3F4F6', borderWidth: 1, borderColor: '#E5E7EB' },
   art: { width: 54, height: 54 },
-  emoji: { fontSize: 30 },
   char: { marginTop: 6, fontSize: 16, fontWeight: '900', color: '#166534' },
   charLocked: { color: '#9CA3AF' },
 });
