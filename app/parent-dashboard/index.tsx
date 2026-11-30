@@ -118,6 +118,18 @@ export default function ParentsDashboardScreen() {
        }));
      }
 
+     // Bridge school stickers into local storage so the Sticker Album reflects them.
+     if (Array.isArray(parsedData.unlockedStickers) && parsedData.unlockedStickers.length > 0) {
+       try {
+         const current = await AsyncStorage.getItem('@collected_stickers');
+         const local = current ? JSON.parse(current) : [];
+         const merged = [...new Set([...(Array.isArray(local) ? local : []), ...parsedData.unlockedStickers])];
+         await AsyncStorage.setItem('@collected_stickers', JSON.stringify(merged));
+       } catch {
+         // Ignore merge failures.
+       }
+     }
+
       setSavedProgress(fullReport);
       setIsScanning(false);
 

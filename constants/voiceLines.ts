@@ -7,6 +7,7 @@
 export const PRAISE_SOUND = require('../assets/sounds/voice/MAHUSAY!.m4a');
 
 export type VoiceLine = {
+  intro?: number;
   start?: number;
   finish?: number;
   image?: number;
@@ -14,6 +15,7 @@ export type VoiceLine = {
 
 export const VOICE_LINES: Record<string, VoiceLine> = {
   A: {
+    intro: require('../assets/sounds/voice/paliwanag A.mp3'),
     start: require('../assets/sounds/voice/LETRA A.m4a'),
     finish: require('../assets/sounds/voice/ARAW.m4a'),
     image: require('../assets/images/araw.png'),

@@ -16,7 +16,6 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import * as Speech from 'expo-speech';
 
 export type AvatarLine = { ph: string; en: string };
 
@@ -25,11 +24,13 @@ type Props = {
   lang: 'en' | 'ph';
   /** Increment to repeat the same line. */
   trigger: number;
+  /** When true, the avatar bounces (e.g. while a recorded intro plays). */
+  speaking?: boolean;
   size?: number;
   style?: StyleProp<ViewStyle>;
 };
 
-export default function SpeakingAvatar({ line, lang, trigger, size = 64, style }: Props) {
+export default function SpeakingAvatar({ line, lang, trigger, speaking = false, size = 64, style }: Props) {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [showBubble, setShowBubble] = useState(true);
   const [englishFallback, setEnglishFallback] = useState(false);
@@ -40,65 +41,28 @@ export default function SpeakingAvatar({ line, lang, trigger, size = 64, style }
 
   useEffect(() => {
     let cancelled = false;
-    const text = lang === 'ph' ? line.ph : line.en;
+    if (bubbleTimerRef.current) clearTimeout(bubbleTimerRef.current);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setShowBubble(true);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsSpeaking(false);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setEnglishFallback(false);
 
-    const speak = async () => {
-      if (cancelled) return;
-      if (bubbleTimerRef.current) clearTimeout(bubbleTimerRef.current);
-      setShowBubble(true);
-      try {
-        const voices = await Speech.getAvailableVoicesAsync();
-        if (cancelled) return;
+    // TTS removed: new recorded audio will be wired here later.
+    bubbleTimerRef.current = setTimeout(() => {
+      if (!cancelled) setShowBubble(false);
+    }, 4000);
 
-        const filipino = voices.find((voice) => /^(fil|tl)[-_]/i.test(voice.language));
-        const englishVoice = voices.find((voice) => /^en[-_]/i.test(voice.language));
-        const useEnglish = lang === 'ph' && !filipino;
-        const spoken = useEnglish ? line.en : text;
-        const language = useEnglish
-          ? englishVoice?.identifier ?? 'en-US'
-          : lang === 'ph'
-            ? filipino?.identifier ?? 'fil-PH'
-            : englishVoice?.identifier ?? 'en-US';
-
-        setEnglishFallback(useEnglish);
-        Speech.stop();
-        Speech.speak(spoken, {
-          language,
-          rate: 1.0,
-          pitch: 1.5,
-          onStart: () => {
-            if (!cancelled) setIsSpeaking(true);
-          },
-          onDone: () => {
-            if (!cancelled) setIsSpeaking(false);
-          },
-          onError: () => {
-            if (!cancelled) setIsSpeaking(false);
-          },
-        });
-
-        bubbleTimerRef.current = setTimeout(() => {
-          if (!cancelled) setShowBubble(false);
-        }, 4000);
-      } catch {
-        if (!cancelled) {
-          setIsSpeaking(false);
-          bubbleTimerRef.current = setTimeout(() => setShowBubble(false), 4000);
-        }
-      }
-    };
-
-    speak();
     return () => {
       cancelled = true;
-      Speech.stop();
       if (bubbleTimerRef.current) clearTimeout(bubbleTimerRef.current);
     };
-  }, [line.ph, line.en, lang, trigger, replay, bounce]);
+  }, [line.ph, line.en, lang, trigger, replay]);
 
-  // Gentle bounce while the avatar is talking.
+  // Gentle bounce while the avatar is "speaking" (recorded audio playing).
   useEffect(() => {
-    if (isSpeaking) {
+    if (speaking) {
       const loop = Animated.loop(
         Animated.sequence([
           Animated.timing(bounce, { toValue: 1.07, duration: 260, useNativeDriver: true }),
@@ -116,7 +80,7 @@ export default function SpeakingAvatar({ line, lang, trigger, size = 64, style }
       loopRef.current?.stop();
       loopRef.current = null;
     };
-  }, [isSpeaking, bounce]);
+  }, [speaking, bounce]);
 
   const visibleText =
     lang === 'ph' ? (englishFallback ? line.en : line.ph) : line.en;

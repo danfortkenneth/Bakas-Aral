@@ -7,7 +7,8 @@ import {
   Text, 
   Animated, 
   Dimensions, 
-  ActivityIndicator
+  ActivityIndicator,
+  Alert
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { createAudioPlayer } from 'expo-audio';
@@ -212,6 +213,9 @@ export default function SandboxScreen() {
   /** Recorded voice lines per character + shared praise. */
   const letterAudioRef = useRef<Record<string, any>>({});
   const finishAudioRef = useRef<Record<string, any>>({});
+  const introAudioRef = useRef<any>(null);
+  const [introPlaying, setIntroPlaying] = useState(false);
+  const initialMountRef = useRef(true);
   const praiseAudioRef = useRef<any>(null);
   const revealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const praisePlayedRef = useRef(false);
@@ -316,6 +320,16 @@ export default function SandboxScreen() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     handleReset();
     setDemoToken(0);
+    if (initialMountRef.current) {
+      initialMountRef.current = false;
+      return;
+    }
+    if (selectedChar === 'A' && introAudioRef.current) {
+      setIntroPlaying(true);
+      try { introAudioRef.current.seekTo(0); introAudioRef.current.play(); } catch { setIntroPlaying(false); }
+    } else {
+      setIntroPlaying(false);
+    }
     // handleReset only touches stable setters/refs, so it is intentionally omitted.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedChar]);
@@ -323,30 +337,65 @@ export default function SandboxScreen() {
   useEffect(() => {
     const letters = letterAudioRef.current;
     const finishes = finishAudioRef.current;
+    const failed: string[] = [];
     try {
-      errorPlayerRef.current = createAudioPlayer(require('../../assets/sounds/error.mp3'));
-      praiseAudioRef.current = createAudioPlayer(PRAISE_SOUND);
-      for (const [character, line] of Object.entries(VOICE_LINES)) {
-        if (line.start) letters[character] = createAudioPlayer(line.start);
-        if (line.finish) {
-          const player = createAudioPlayer(line.finish);
-          finishes[character] = player;
-          player.addListener('playbackStatusUpdate', (status: any) => {
-            if (status.didJustFinish) {
-              if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
-              setRevealSignal((value) => value + 1);
-            }
+      try { errorPlayerRef.current = createAudioPlayer(require('../../assets/sounds/error.mp3')); } catch (e) { console.log('error.mp3 failed:', e); failed.push('error'); }
+      try { praiseAudioRef.current = createAudioPlayer(PRAISE_SOUND); } catch (e) { console.log('praise failed:', e); failed.push('praise'); }
+      try {
+        if (VOICE_LINES.A?.intro) {
+          const p = createAudioPlayer(VOICE_LINES.A.intro);
+          introAudioRef.current = p;
+          p.addListener('playbackStatusUpdate', (status: any) => {
+            if (status.didJustFinish) setIntroPlaying(false);
+            if (status.isPlaying) setIntroPlaying(true);
           });
+          if (selectedChar === 'A') {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setIntroPlaying(true);
+            try { p.seekTo(0); p.play(); } catch { setIntroPlaying(false); }
+          }
+        }
+      } catch (e) { console.log('intro failed:', e); failed.push('intro'); }
+      for (const [character, line] of Object.entries(VOICE_LINES)) {
+        try {
+          if (line.start) letters[character] = createAudioPlayer(line.start);
+        } catch (e) {
+          console.log(`start audio failed for ${character}:`, e);
+          failed.push(`${character} start`);
+        }
+        try {
+          if (line.finish) {
+            const player = createAudioPlayer(line.finish);
+            finishes[character] = player;
+            player.addListener('playbackStatusUpdate', (status: any) => {
+              if (status.didJustFinish) {
+                if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
+                setRevealSignal((value) => value + 1);
+              }
+            });
+          }
+        } catch (e) {
+          console.log(`finish audio failed for ${character}:`, e);
+          failed.push(`${character} finish`);
         }
       }
     } catch (e) {
       console.log("Error initializing static audio players:", e);
+    }
+    if (failed.length > 0) {
+      setTimeout(() => {
+        Alert.alert(
+          'Audio init issues',
+          `Failed to load: ${failed.join(', ')}. Check these files.`
+        );
+      }, 500);
     }
 
     return () => {
       try {
         if (errorPlayerRef.current) errorPlayerRef.current.remove();
         if (praiseAudioRef.current) praiseAudioRef.current.remove();
+        if (introAudioRef.current) introAudioRef.current.remove();
         Object.values(letters).forEach((player) => player.remove());
         Object.values(finishes).forEach((player) => player.remove());
         if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
@@ -742,6 +791,7 @@ export default function SandboxScreen() {
             line={avatarLine}
             lang={lang}
             trigger={avatarTrigger}
+            speaking={introPlaying}
             size={isTabletDevice ? 96 : 56}
             style={styles.avatarSide}
           />

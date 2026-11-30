@@ -308,6 +308,15 @@ export default function TeacherScreen() {
                   realStickers = [];
                 }
               }
+              // Fallback to device-local stickers if Firestore has none yet.
+              if (realStickers.length === 0) {
+                try {
+                  const { loadStickers } = await import('../../lib/stickers');
+                  realStickers = await loadStickers();
+                } catch {
+                  realStickers = [];
+                }
+              }
 
               const reportObj = {
                 appIdentifier: "BAKAS_ARAL_PARENT_SYNC",
